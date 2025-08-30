@@ -1,4 +1,4 @@
-# 📄 PDF a HTML/MD - Conversor Avanzado
+# 📄 PDF a HTML/MD - Conversor Avanzado v2.0
 
 > Aplicación web autocontenida para convertir archivos PDF a HTML o Markdown con análisis estructural avanzado
 
@@ -10,8 +10,8 @@
 ## ✨ Características Principales
 
 - 🎯 **Conversión Inteligente**: Algoritmo avanzado de análisis estructural de documentos
-- 📱 **Interfaz Moderna**: React con drag & drop y diseño responsive
-- 🔄 **Procesamiento en Lotes**: Convierte múltiples archivos PDF simultáneamente
+- 📱 **Interfaz Moderna**: React con selección tradicional de archivos y diseño responsive
+- 🔄 **Procesamiento en Lotes**: Convierte hasta 30 archivos PDF simultáneamente
 - 📦 **Descarga en ZIP**: Descarga todos los archivos convertidos en un solo archivo
 - 🎨 **HTML Profesional**: Genera documentos con CSS moderno y campos interactivos
 - 📝 **Markdown Estructurado**: Preserva la jerarquía y formato del documento original
@@ -22,7 +22,6 @@
 ### Frontend
 - **React 19** - Biblioteca de interfaz de usuario
 - **Vite** - Herramienta de desarrollo y build
-- **React Dropzone** - Drag & drop de archivos
 - **Axios** - Cliente HTTP para comunicación con el backend
 
 ### Backend
@@ -67,10 +66,9 @@
 ## 🎮 Uso de la Aplicación
 
 ### Paso 1: Cargar Archivos PDF
-- **Drag & Drop**: Arrastra uno o varios archivos PDF al área de carga
 - **Clic para Seleccionar**: Haz clic en el área de carga para abrir el selector de archivos
 - **Vista Previa**: Los archivos seleccionados se muestran con nombre y tamaño
-- **Gestión**: Puedes eliminar archivos individuales antes de convertir
+- **Gestión**: Puedes limpiar todos los archivos con el botón "Limpiar todo"
 
 ### Paso 2: Seleccionar Formato de Salida
 - **HTML**: Genera documentos web con estilos CSS profesionales y campos interactivos
@@ -207,7 +205,7 @@ Limpia los archivos convertidos del servidor
 ## 🔒 Seguridad
 
 - **Validación de Archivos**: Solo acepta archivos PDF válidos
-- **Límite de Archivos**: Máximo 10 archivos por conversión
+- **Límite de Archivos**: Máximo 30 archivos por conversión
 - **Sanitización**: Limpieza de nombres de archivos
 - **CORS Configurado**: Acceso controlado desde el frontend
 - **Manejo de Errores**: Respuestas seguras sin exposición de información sensible

@@ -19,19 +19,32 @@ const ConversionResults = ({ results, onReset }) => {
             const response = await axios.post('/api/download-zip', {
                 files: successfulFiles
             }, {
-                responseType: 'blob',
-                timeout: 60000 // 1 minuto de timeout para descargas
+                responseType: 'arraybuffer', // Cambiar a arraybuffer para mejor manejo
+                timeout: 120000, // 2 minutos para archivos grandes
+                headers: {
+                    'Accept': 'application/zip'
+                }
+            })
+
+            // Crear blob con tipo específico
+            const blob = new Blob([response.data], {
+                type: 'application/zip'
             })
 
             // Crear un enlace de descarga
-            const url = window.URL.createObjectURL(new Blob([response.data]))
+            const url = window.URL.createObjectURL(blob)
             const link = document.createElement('a')
             link.href = url
             link.setAttribute('download', `archivos-convertidos-${Date.now()}.zip`)
+            link.style.display = 'none'
             document.body.appendChild(link)
             link.click()
-            link.remove()
-            window.URL.revokeObjectURL(url)
+
+            // Limpiar después de un breve delay
+            setTimeout(() => {
+                document.body.removeChild(link)
+                window.URL.revokeObjectURL(url)
+            }, 100)
 
         } catch (error) {
             console.error('Error al descargar:', error)

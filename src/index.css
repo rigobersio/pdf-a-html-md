@@ -1,3 +1,33 @@
+/* GitHub Design System Colors */
+:root {
+  --gh-gray-0: #f6f8fa;
+  --gh-gray-1: #eaeef2;
+  --gh-gray-2: #d0d7de;
+  --gh-gray-3: #afb8c1;
+  --gh-gray-4: #8c959f;
+  --gh-gray-5: #6e7781;
+  --gh-gray-6: #57606a;
+  --gh-gray-7: #424a53;
+  --gh-gray-8: #32383f;
+  --gh-gray-9: #24292f;
+
+  --gh-blue: #0969da;
+  --gh-blue-light: #dbeafe;
+  --gh-green: #1a7f37;
+  --gh-green-light: #dcffe4;
+  --gh-red: #cf222e;
+  --gh-red-light: #ffebe9;
+  --gh-orange: #fb8500;
+  --gh-orange-light: #fff8f0;
+
+  --gh-border: var(--gh-gray-2);
+  --gh-border-muted: var(--gh-gray-1);
+  --gh-bg-primary: #ffffff;
+  --gh-bg-secondary: var(--gh-gray-0);
+  --gh-text-primary: var(--gh-gray-9);
+  --gh-text-secondary: var(--gh-gray-6);
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -10,8 +40,9 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--gh-bg-secondary) 0%, var(--gh-gray-1) 100%);
   min-height: 100vh;
+  color: var(--gh-text-primary);
 }
 
 #root {
@@ -27,63 +58,72 @@ body {
 }
 
 .card {
-  background: white;
+  background: var(--gh-bg-primary);
   border-radius: 12px;
   padding: 24px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
   margin-bottom: 24px;
+  border: 1px solid var(--gh-border);
 }
 
 .btn {
-  background: #007bff;
+  background: var(--gh-blue);
   color: white;
   border: none;
   padding: 12px 24px;
   border-radius: 8px;
   cursor: pointer;
   font-size: 16px;
-  transition: background-color 0.3s ease;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.btn:hover {
-  background: #0056b3;
+.btn:hover:not(:disabled) {
+  background: #0860ca;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(9, 105, 218, 0.25);
 }
 
 .btn:disabled {
-  background: #6c757d;
+  background: var(--gh-gray-3);
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .btn-secondary {
-  background: #6c757d;
+  background: var(--gh-gray-5);
 }
 
-.btn-secondary:hover {
-  background: #545b62;
+.btn-secondary:hover:not(:disabled) {
+  background: var(--gh-gray-6);
 }
 
 .btn-success {
-  background: #28a745;
+  background: var(--gh-green);
 }
 
-.btn-success:hover {
-  background: #1e7e34;
+.btn-success:hover:not(:disabled) {
+  background: #1a7f37;
 }
 
 .btn-danger {
-  background: #dc3545;
+  background: var(--gh-red);
 }
 
-.btn-danger:hover {
-  background: #c82333;
+.btn-danger:hover:not(:disabled) {
+  background: #a40e26;
 }
 
 .loading {
   display: inline-block;
   width: 20px;
   height: 20px;
-  border: 3px solid #f3f3f3;
-  border-top: 3px solid #007bff;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top: 3px solid white;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-right: 8px;
@@ -103,22 +143,23 @@ body {
   padding: 12px 16px;
   border-radius: 8px;
   margin-bottom: 16px;
+  border: 1px solid;
 }
 
 .alert-success {
-  background-color: #d4edda;
-  border: 1px solid #c3e6cb;
-  color: #155724;
+  background-color: var(--gh-green-light);
+  border-color: var(--gh-green);
+  color: var(--gh-green);
 }
 
 .alert-error {
-  background-color: #f8d7da;
-  border: 1px solid #f5c6cb;
-  color: #721c24;
+  background-color: var(--gh-red-light);
+  border-color: var(--gh-red);
+  color: var(--gh-red);
 }
 
 .alert-warning {
-  background-color: #fff3cd;
-  border: 1px solid #ffeaa7;
-  color: #856404;
+  background-color: var(--gh-orange-light);
+  border-color: var(--gh-orange);
+  color: var(--gh-orange);
 }

@@ -1,39 +1,57 @@
-import React, { useState, useCallback } from 'react'
-import { useDropzone } from 'react-dropzone'
+import React, { useState } from 'react'
 import axios from 'axios'
 import './FileUpload.css'
 
 const FileUpload = ({ onConversionStart, onConversionComplete, onError, isLoading }) => {
     const [selectedFiles, setSelectedFiles] = useState([])
+    const [selectedForConversion, setSelectedForConversion] = useState(new Set())
     const [format, setFormat] = useState('html')
 
-    const onDrop = useCallback((acceptedFiles) => {
-        const pdfFiles = acceptedFiles.filter(file => file.type === 'application/pdf')
-        if (pdfFiles.length !== acceptedFiles.length) {
+    const handleFileSelect = (event) => {
+        const files = Array.from(event.target.files)
+        const pdfFiles = files.filter(file => file.type === 'application/pdf')
+
+        if (pdfFiles.length !== files.length) {
             onError('Solo se permiten archivos PDF')
             return
         }
-        setSelectedFiles(prev => [...prev, ...pdfFiles])
-    }, [onError])
 
-    const { getRootProps, getInputProps, isDragActive } = useDropzone({
-        onDrop,
-        accept: {
-            'application/pdf': ['.pdf']
-        },
-        multiple: true
-    })
+        // Agregar archivos a los existentes
+        setSelectedFiles(prev => {
+            const newFiles = [...prev, ...pdfFiles]
+            // Automáticamente seleccionar los nuevos archivos para conversión
+            setSelectedForConversion(prevSelected => {
+                const newSelected = new Set(prevSelected)
+                pdfFiles.forEach((_, index) => {
+                    newSelected.add(prev.length + index)
+                })
+                return newSelected
+            })
+            return newFiles
+        })
+
+        // Limpiar el input para poder seleccionar los mismos archivos de nuevo
+        event.target.value = ''
+    }
 
     const handleConvert = async () => {
-        if (selectedFiles.length === 0) {
-            onError('Por favor selecciona al menos un archivo PDF')
+        const filesToConvert = selectedFiles.filter((_, index) => selectedForConversion.has(index))
+
+        if (filesToConvert.length === 0) {
+            onError('Por favor selecciona al menos un archivo para convertir')
+            return
+        }
+
+        // Limitar a 30 archivos para evitar sobrecarga
+        if (filesToConvert.length > 30) {
+            onError('Máximo 30 archivos por conversión. Por favor reduce tu selección.')
             return
         }
 
         onConversionStart()
 
         const formData = new FormData()
-        selectedFiles.forEach(file => {
+        filesToConvert.forEach(file => {
             formData.append('pdfs', file)
         })
         formData.append('format', format)
@@ -43,25 +61,55 @@ const FileUpload = ({ onConversionStart, onConversionComplete, onError, isLoadin
                 headers: {
                     'Content-Type': 'multipart/form-data'
                 },
-                timeout: 30000 // 30 segundos de timeout
+                timeout: 120000 // 2 minutos para lotes grandes de archivos
             })
 
             onConversionComplete(response.data)
-            setSelectedFiles([]) // Limpiar archivos seleccionados después de la conversión
+
+            // Eliminar archivos convertidos exitosamente de la lista
+            const successfulFiles = response.data.results
+                .filter(result => result.success)
+                .map(result => result.originalName)
+
+            setSelectedFiles(prev => prev.filter(file => !successfulFiles.includes(file.name)))
+            setSelectedForConversion(new Set()) // Limpiar selección
         } catch (error) {
             console.error('Error en conversión:', error)
             if (error.response?.data?.error) {
                 onError(error.response.data.error)
             } else if (error.code === 'ECONNABORTED') {
-                onError('La conversión tomó demasiado tiempo. Por favor intenta con archivos más pequeños.')
+                onError('La conversión tomó demasiado tiempo. Reduce el número de archivos o usa archivos más pequeños.')
             } else {
-                onError('Error al convertir los archivos. Asegúrate de que el servidor esté ejecutándose.')
+                onError('Error al convertir los archivos. Verifica tu conexión y que el servidor esté ejecutándose.')
             }
         }
     }
 
-    const removeFile = (index) => {
-        setSelectedFiles(prev => prev.filter((_, i) => i !== index))
+    const clearAllFiles = () => {
+        setSelectedFiles([])
+        setSelectedForConversion(new Set())
+    }
+
+    const toggleFileSelection = (index) => {
+        setSelectedForConversion(prev => {
+            const newSelected = new Set(prev)
+            if (newSelected.has(index)) {
+                newSelected.delete(index)
+            } else {
+                newSelected.add(index)
+            }
+            return newSelected
+        })
+    }
+
+    const toggleSelectAll = () => {
+        if (selectedForConversion.size === selectedFiles.length) {
+            // Deseleccionar todos
+            setSelectedForConversion(new Set())
+        } else {
+            // Seleccionar todos
+            setSelectedForConversion(new Set(selectedFiles.map((_, index) => index)))
+        }
     }
 
     const formatFileSize = (bytes) => {
@@ -75,43 +123,85 @@ const FileUpload = ({ onConversionStart, onConversionComplete, onError, isLoadin
     return (
         <div className="upload-section">
             <div className="card">
-                <h2>Cargar Archivos PDF</h2>
+                <h2>📄 Cargar Archivos PDF</h2>
 
-                <div
-                    {...getRootProps()}
-                    className={`dropzone ${isDragActive ? 'dropzone-active' : ''} ${selectedFiles.length > 0 ? 'dropzone-has-files' : ''}`}
-                >
-                    <input {...getInputProps()} />
-                    <div className="dropzone-content">
-                        <div className="dropzone-icon">📄</div>
-                        {isDragActive ? (
-                            <p>Suelta los archivos PDF aquí...</p>
-                        ) : (
-                            <div>
-                                <p><strong>Arrastra archivos PDF aquí</strong> o haz clic para seleccionar</p>
-                                <p className="dropzone-subtitle">Se pueden cargar múltiples archivos PDF a la vez</p>
+                <div className="file-input-section">
+                    <label htmlFor="file-input" className="file-input-label">
+                        <div className="file-input-content">
+                            <div className="file-input-icon">📁</div>
+                            <div className="file-input-text">
+                                <p><strong>Seleccionar archivos PDF</strong></p>
+                                <p className="file-input-subtitle">Haz clic para seleccionar uno o múltiples archivos PDF</p>
                             </div>
-                        )}
-                    </div>
+                        </div>
+                    </label>
+                    <input
+                        id="file-input"
+                        type="file"
+                        multiple
+                        accept=".pdf,application/pdf"
+                        onChange={handleFileSelect}
+                        disabled={isLoading}
+                        style={{ display: 'none' }}
+                    />
                 </div>
 
                 {selectedFiles.length > 0 && (
                     <div className="file-list">
-                        <h3>Archivos seleccionados ({selectedFiles.length})</h3>
+                        <div className="file-list-header">
+                            <h3>📋 Archivos seleccionados ({selectedFiles.length})</h3>
+                            <div className="selection-info">
+                                <span className="selected-count">
+                                    {selectedForConversion.size} de {selectedFiles.length} para convertir
+                                </span>
+                            </div>
+                            {selectedFiles.length > 30 && (
+                                <div className="warning-badge">
+                                    ⚠️ Máximo 30 archivos
+                                </div>
+                            )}
+                            <div className="file-actions">
+                                <button
+                                    onClick={toggleSelectAll}
+                                    className="btn-select-all"
+                                    disabled={isLoading || selectedFiles.length === 0}
+                                >
+                                    {selectedForConversion.size === selectedFiles.length ? '☑️ Deseleccionar todos' : '☐ Seleccionar todos'}
+                                </button>
+                                <button
+                                    onClick={clearAllFiles}
+                                    className="btn-clear-all"
+                                    disabled={isLoading}
+                                >
+                                    🗑️ Limpiar todo
+                                </button>
+                            </div>
+                        </div>
                         <div className="file-items">
                             {selectedFiles.map((file, index) => (
-                                <div key={index} className="file-item">
+                                <div key={index} className={`file-item ${selectedForConversion.has(index) ? 'selected' : ''}`}>
+                                    <div className="file-checkbox">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedForConversion.has(index)}
+                                            onChange={() => toggleFileSelection(index)}
+                                            disabled={isLoading}
+                                            id={`file-${index}`}
+                                        />
+                                        <label htmlFor={`file-${index}`} className="checkbox-label">
+                                            {selectedForConversion.has(index) ? '☑️' : '☐'}
+                                        </label>
+                                    </div>
+                                    <div className="file-icon">📄</div>
                                     <div className="file-info">
                                         <span className="file-name">{file.name}</span>
                                         <span className="file-size">{formatFileSize(file.size)}</span>
                                     </div>
-                                    <button
-                                        onClick={() => removeFile(index)}
-                                        className="btn-remove"
-                                        disabled={isLoading}
-                                    >
-                                        ✕
-                                    </button>
+                                    <div className="file-status">
+                                        <span className={`status ${selectedForConversion.has(index) ? 'status-selected' : 'status-ready'}`}>
+                                            {selectedForConversion.has(index) ? '✓ Seleccionado' : '○ Disponible'}
+                                        </span>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -119,7 +209,7 @@ const FileUpload = ({ onConversionStart, onConversionComplete, onError, isLoadin
                 )}
 
                 <div className="conversion-options">
-                    <h3>Formato de salida</h3>
+                    <h3>🎯 Formato de salida</h3>
                     <div className="format-selector">
                         <label className={`format-option ${format === 'html' ? 'selected' : ''}`}>
                             <input
@@ -133,7 +223,7 @@ const FileUpload = ({ onConversionStart, onConversionComplete, onError, isLoadin
                                 <div className="format-icon">🌐</div>
                                 <div className="format-details">
                                     <strong>HTML</strong>
-                                    <p>Formato web con estilos incluidos</p>
+                                    <p>Formato web con estilos profesionales</p>
                                 </div>
                             </div>
                         </label>
@@ -150,7 +240,7 @@ const FileUpload = ({ onConversionStart, onConversionComplete, onError, isLoadin
                                 <div className="format-icon">📝</div>
                                 <div className="format-details">
                                     <strong>Markdown</strong>
-                                    <p>Formato de texto plano estructurado</p>
+                                    <p>Formato de texto estructurado</p>
                                 </div>
                             </div>
                         </label>
@@ -161,19 +251,29 @@ const FileUpload = ({ onConversionStart, onConversionComplete, onError, isLoadin
                     <button
                         className="btn btn-convert"
                         onClick={handleConvert}
-                        disabled={selectedFiles.length === 0 || isLoading}
+                        disabled={selectedForConversion.size === 0 || selectedForConversion.size > 30 || isLoading}
                     >
                         {isLoading ? (
                             <>
                                 <span className="loading"></span>
-                                Convirtiendo...
+                                Convirtiendo {selectedForConversion.size} archivo{selectedForConversion.size > 1 ? 's' : ''}...
                             </>
                         ) : (
                             <>
-                                🔄 Convertir a {format.toUpperCase()}
+                                🚀 Convertir {selectedForConversion.size > 0 ? `${selectedForConversion.size} archivo${selectedForConversion.size > 1 ? 's' : ''}` : ''} a {format.toUpperCase()}
                             </>
                         )}
                     </button>
+                    {selectedForConversion.size > 30 && (
+                        <p className="convert-warning">
+                            ⚠️ Reduce la selección a máximo 30 archivos para poder convertir
+                        </p>
+                    )}
+                    {selectedForConversion.size === 0 && selectedFiles.length > 0 && (
+                        <p className="convert-info">
+                            📁 Selecciona los archivos que deseas convertir usando los checkboxes
+                        </p>
+                    )}
                 </div>
             </div>
         </div>
